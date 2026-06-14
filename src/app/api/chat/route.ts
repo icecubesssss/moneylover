@@ -2,9 +2,6 @@ import { GoogleGenerativeAI, Part } from '@google/generative-ai';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 
-// Khởi tạo Gemini
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
-
 // Hàm tiện ích để làm sạch output từ LLM (đôi khi trả về markdown ```json ... ```)
 function parseLLMResponse(text: string) {
   try {
@@ -37,6 +34,7 @@ export async function POST(req: Request) {
       );
     }
 
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
 
     const promptText = `

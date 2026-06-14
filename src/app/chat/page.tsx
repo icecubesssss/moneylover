@@ -156,7 +156,7 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)] md:h-[calc(100vh-4rem)] w-full max-w-2xl mx-auto">
+    <div className="flex flex-col h-[calc(100dvh-7rem)] md:h-[calc(100dvh-4rem)] w-full max-w-2xl mx-auto">
       <div className="mb-4">
         <h1 className="text-2xl font-bold tracking-tight">AI Assistant</h1>
         <p className="text-sm text-muted-foreground">Nhập text, giọng nói hoặc hình ảnh hoá đơn.</p>

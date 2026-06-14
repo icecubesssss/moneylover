@@ -128,3 +128,20 @@
     @apply font-sans;
   }
 }
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-background/60 backdrop-blur-xl border border-white/10 shadow-xl transition-all duration-300;
+  }
+  .glass-panel:hover {
+    @apply bg-background/80 border-white/20 shadow-2xl scale-[1.01];
+  }
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0px); }
+  }
+}

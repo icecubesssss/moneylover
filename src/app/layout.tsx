@@ -27,7 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased flex h-screen overflow-hidden bg-background`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased flex h-[100dvh] overflow-hidden bg-background`}
       >
         <Sidebar />
         <main className="flex-1 overflow-y-auto pb-16 md:pb-0 relative">
