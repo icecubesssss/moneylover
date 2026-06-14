@@ -2,12 +2,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ArrowDownIcon, ArrowUpIcon, Wallet } from 'lucide-react';
 import SpendingChart from '@/components/dashboard/SpendingChart';
-import { supabase } from '@/lib/supabase';
+import LogoutButton from '@/components/dashboard/LogoutButton';
+import { createClient } from '@/utils/supabase/server';
 import { format, subDays } from 'date-fns';
 
 export const revalidate = 0; // Disable cache for real-time fetch
 
 export default async function DashboardPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
   // Fetch latest transactions
   const { data: transactions, error } = await supabase
     .from('transactions')
@@ -74,11 +78,18 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-6 w-full max-w-full">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
-        <div className="md:hidden">
+        <div className="flex items-center gap-3">
+          <div className="hidden md:flex flex-col items-end">
+            <span className="text-sm font-medium">{user?.email?.split('@')[0]}</span>
+            <span className="text-xs text-muted-foreground">{user?.email}</span>
+          </div>
           <Avatar className="h-9 w-9">
-            <AvatarImage src="" alt="User" />
-            <AvatarFallback className="bg-primary/20 text-primary">U</AvatarFallback>
+            <AvatarImage src={user?.user_metadata?.avatar_url || ""} alt={user?.email || "User"} />
+            <AvatarFallback className="bg-primary/20 text-primary uppercase">
+              {user?.email?.charAt(0) || "U"}
+            </AvatarFallback>
           </Avatar>
+          <LogoutButton />
         </div>
       </div>
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Wallet, MessageSquarePlus, Settings, Sparkles } from 'lucide-react';
+import { Home, Wallet, MessageSquarePlus, Settings, Sparkles, PieChart, Repeat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 
@@ -10,6 +10,8 @@ const navItems = [
   { name: 'Dashboard', href: '/', icon: Home },
   { name: 'Transactions', href: '/transactions', icon: Wallet },
   { name: 'AI Assistant', href: '/chat', icon: MessageSquarePlus },
+  { name: 'Budgets', href: '/budgets', icon: PieChart },
+  { name: 'Subscriptions', href: '/subscriptions', icon: Repeat },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];
 

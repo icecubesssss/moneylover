@@ -2,12 +2,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/utils/supabase/server';
 import { format } from 'date-fns';
 
 export const revalidate = 0; // Disable cache for real-time fetch
 
 export default async function TransactionsPage() {
+  const supabase = await createClient();
   // Fetch transactions and join with categories
   const { data: transactions, error } = await supabase
     .from('transactions')

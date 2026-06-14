@@ -1,6 +1,6 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenerativeAI, Part } from '@google/generative-ai';
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/utils/supabase/server';
 
 // Khởi tạo Gemini
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
@@ -17,10 +17,17 @@ function parseLLMResponse(text: string) {
 
 export async function POST(req: Request) {
   try {
-    const { message } = await req.json();
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
 
-    if (!message) {
-      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+    if (!user) {
+      return NextResponse.json({ error: 'Vui lòng đăng nhập' }, { status: 401 });
+    }
+
+    const { message, imageBase64 } = await req.json();
+
+    if (!message && !imageBase64) {
+      return NextResponse.json({ error: 'Cần có tin nhắn hoặc hình ảnh hóa đơn' }, { status: 400 });
     }
 
     if (!process.env.GEMINI_API_KEY) {
@@ -32,8 +39,8 @@ export async function POST(req: Request) {
 
     const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
 
-    const prompt = `
-Bạn là một trợ lý quản lý tài chính cá nhân. Nhiệm vụ của bạn là phân tích tin nhắn người dùng và trích xuất ra một JSON object có cấu trúc như sau:
+    const promptText = `
+Bạn là một trợ lý quản lý tài chính cá nhân. Nhiệm vụ của bạn là phân tích tin nhắn người dùng hoặc hình ảnh hóa đơn để trích xuất ra một JSON object có cấu trúc như sau:
 {
   "amount": (số tiền kiểu number, dương, không có dấu phân cách. Ví dụ: 50k = 50000),
   "category": (chỉ được phép lấy MỘT TRONG CÁC GIÁ TRỊ SAU: "Food", "Transport", "Shopping", "Utilities", "Entertainment", "Salary", "Gift", "Other"),
@@ -49,24 +56,38 @@ AI: {"amount": 45000, "category": "Food", "type": "expense", "note": "Ăn phở 
 User: "Đổ xăng xe 60 ngàn"
 AI: {"amount": 60000, "category": "Transport", "type": "expense", "note": "Đổ xăng"}
 
-User: "Lương tháng này 15 triệu"
-AI: {"amount": 15000000, "category": "Salary", "type": "income", "note": "Lương tháng"}
-
-Bây giờ hãy phân tích tin nhắn sau của người dùng:
-"${message}"
+Bây giờ hãy phân tích thông tin sau của người dùng:
+${message ? `Tin nhắn: "${message}"` : 'Người dùng đã tải lên một hình ảnh hóa đơn.'}
 `;
 
-    const result = await model.generateContent(prompt);
+    const parts: Part[] = [{ text: promptText }];
+
+    if (imageBase64) {
+      const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+      // Xác định mimeType từ chuỗi base64 ban đầu (nếu có), mặc định jpeg
+      const mimeMatch = imageBase64.match(/^data:(image\/\w+);base64,/);
+      const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      
+      parts.push({
+        inlineData: {
+          data: base64Data,
+          mimeType: mimeType
+        }
+      });
+    }
+
+    const result = await model.generateContent(parts);
     const response = await result.response;
     const text = response.text();
     
     const data = parseLLMResponse(text);
 
-    // Tìm Category ID từ Database
+    // Tìm Category ID từ Database (thêm lọc theo user_id hoặc public category - tạm coi user_id là chính)
     const { data: catData } = await supabase
       .from('categories')
       .select('id')
       .ilike('name', data.category)
+      // Mặc định, RLS sẽ tự động chỉ lấy categories của user này
       .single();
 
     let categoryId = catData?.id;
@@ -75,7 +96,12 @@ Bây giờ hãy phân tích tin nhắn sau của người dùng:
     if (!categoryId) {
       const { data: newCat, error: newCatErr } = await supabase
         .from('categories')
-        .insert([{ name: data.category || 'Other', type: data.type, icon: '💵' }])
+        .insert([{ 
+          name: data.category || 'Other', 
+          type: data.type, 
+          icon: '💵',
+          user_id: user.id
+        }])
         .select('id')
         .single();
       
@@ -91,8 +117,8 @@ Bây giờ hãy phân tích tin nhắn sau của người dùng:
           amount: data.type === 'expense' ? -data.amount : data.amount,
           category_id: categoryId,
           note: data.note,
-          type: data.type
-          // user_id: Lấy từ auth context sau khi có Đăng nhập
+          type: data.type,
+          user_id: user.id
         }
       ]);
 

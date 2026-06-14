@@ -2,15 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Wallet, MessageSquarePlus, Settings } from 'lucide-react';
+import { Home, Wallet, MessageSquarePlus, PieChart, Repeat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 
 const navItems = [
   { name: 'Home', href: '/', icon: Home },
-  { name: 'Transactions', href: '/transactions', icon: Wallet },
-  { name: 'AI Chat', href: '/chat', icon: MessageSquarePlus },
-  { name: 'Settings', href: '/settings', icon: Settings },
+  { name: 'Trans', href: '/transactions', icon: Wallet },
+  { name: 'AI', href: '/chat', icon: MessageSquarePlus },
+  { name: 'Budgets', href: '/budgets', icon: PieChart },
+  { name: 'Subs', href: '/subscriptions', icon: Repeat },
 ];
 
 export default function BottomNav() {
